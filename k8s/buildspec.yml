@@ -1,0 +1,37 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      java: corretto21
+    commands:
+      - echo Installing Maven...
+      - curl -sL https://apache.mirror.digitalpacific.com.au/maven/maven-3/3.9.5/binaries/apache-maven-3.9.5-bin.tar.gz | tar xz
+      - export PATH=$PWD/apache-maven-3.9.5/bin:$PATH
+      - echo Logging in to Amazon ECR...
+      - aws ecr get-login-password --region eu-north-1 | docker login --username AWS --password-stdin 597088024591.dkr.ecr.eu-north-1.amazonaws.com
+
+  pre_build:
+    commands:
+      - echo Build started on `date`
+      - echo Building JAR...
+      - mvn clean package -DskipTests
+
+  build:
+    commands:
+      - echo Building Docker image...
+      - docker build -t springboot-eks .
+      - docker tag springboot-eks:latest 597088024591.dkr.ecr.eu-north-1.amazonaws.com/springboot-eks:latest
+
+  post_build:
+    commands:
+      - echo Pushing Docker image to ECR...
+      - docker push 597088024591.dkr.ecr.eu-north-1.amazonaws.com/springboot-eks:latest
+      - echo Deploying to EKS...
+      - aws eks update-kubeconfig --region eu-north-1 --name springboot-cluster
+      - kubectl apply -f k8s/deployment.yaml
+      - kubectl apply -f k8s/service.yaml
+
+artifacts:
+  files:
+    - target/Spring-boot-crud-eks.jar

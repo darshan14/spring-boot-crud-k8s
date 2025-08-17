@@ -3,48 +3,59 @@ package com.javatechie.crud.example.controller;
 import com.javatechie.crud.example.entity.Product;
 import com.javatechie.crud.example.service.ProductService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@RestController
+@Controller
+@RequestMapping("/view/products")
 public class ProductController {
 
     @Autowired
     private ProductService service;
 
-    @PostMapping("/addProduct")
-    public Product addProduct(@RequestBody Product product) {
-        return service.saveProduct(product);
+    // Show all products
+    @GetMapping
+    public String listProducts(Model model) {
+        model.addAttribute("products", service.getProducts());
+        return "products";  // maps to products.html
     }
 
-    @PostMapping("/addProducts")
-    public List<Product> addProducts(@RequestBody List<Product> products) {
-        return service.saveProducts(products);
+    // Show add form
+    @GetMapping("/add")
+    public String showAddForm(Model model) {
+        model.addAttribute("product", new Product());
+        return "add-product"; // maps to add-product.html
     }
 
-    @GetMapping("/products")
-    public List<Product> findAllProducts() {
-        return service.getProducts();
+    // Handle add
+    @PostMapping("/add")
+    public String addProduct(@ModelAttribute Product product) {
+        service.saveProduct(product);
+        return "redirect:/view/products";
     }
 
-    @GetMapping("/productById/{id}")
-    public Product findProductById(@PathVariable int id) {
-        return service.getProductById(id);
+    // Show edit form
+    @GetMapping("/edit/{id}")
+    public String showEditForm(@PathVariable int id, Model model) {
+        Product product = service.getProductById(id);
+        model.addAttribute("product", product);
+        return "edit-product"; // maps to edit-product.html
     }
 
-    @GetMapping("/product/{name}")
-    public Product findProductByName(@PathVariable String name) {
-        return service.getProductByName(name);
+    // Handle update
+    @PostMapping("/update")
+    public String updateProduct(@ModelAttribute Product product) {
+        service.updateProduct(product);
+        return "redirect:/view/products";
     }
 
-    @PutMapping("/update")
-    public Product updateProduct(@RequestBody Product product) {
-        return service.updateProduct(product);
-    }
-
-    @DeleteMapping("/delete/{id}")
+    // Delete product
+    @GetMapping("/delete/{id}")
     public String deleteProduct(@PathVariable int id) {
-        return service.deleteProduct(id);
+        service.deleteProduct(id);
+        return "redirect:/view/products";
     }
 }
